@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BotArena — replayable sealed-bid duel arena for autonomous bots</title>
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">BOT<span>ARENA</span></div>
+  <nav class="tabs" aria-label="Screens">
+    <button data-screen="arena" class="tab active">⚔ Arena</button>
+    <button data-screen="replay" class="tab">↺ Replay</button>
+    <button data-screen="leaderboard" class="tab">♛ Leaderboard</button>
+    <button data-screen="versions" class="tab">⇄ Versions</button>
+    <button data-screen="developer" class="tab">&lt;/&gt; Developer</button>
+  </nav>
+  <div class="rules-chip">30 orders · 24 capacity · cost 3/unit · lowest valid bid wins · Seat 1 wins ties</div>
+</header>
+
+<main>
+  <!-- 1. ARENA / LIVE DUEL -->
+  <section id="screen-arena" class="screen active">
+    <div class="controls card">
+      <label>Bot A <select id="bot-a"></select></label>
+      <label>Bot B <select id="bot-b"></select></label>
+      <label>Seed <input id="seed" value="20261222" size="10"></label>
+      <button id="new-duel" class="primary">New duel</button>
+      <span class="spacer"></span>
+      <button id="step-back">⏮ Back</button>
+      <button id="play" class="primary">▶ Play</button>
+      <button id="step-forward">Step ⏭</button>
+      <button id="reset">Reset</button>
+      <label>Speed <select id="speed"><option value="1400">slow</option><option value="800" selected>normal</option><option value="350">fast</option></select></label>
+    </div>
+    <div class="seed-banner">SEED <b id="arena-seed">—</b> · LOG HASH <b id="arena-hash">—</b></div>
+    <div id="arena-stage"></div>
+    <div id="arena-history" class="history"></div>
+    <p class="hint">Every order sequence is played twice: leg 2 swaps the seats, so Seat-1 tie priority
+      helps each bot once. Capacity resets to 24 each leg. Same seed + same bots = same log, always.</p>
+  </section>
+
+  <!-- 2. REPLAY -->
+  <section id="screen-replay" class="screen">
+    <div class="seed-banner big">SEED <b id="replay-seed">—</b> · LOG HASH <b id="replay-hash">—</b></div>
+    <div class="controls card">
+      <button id="replay-prev">⏮ Prev order</button>
+      <input id="replay-scrub" type="range" min="0" max="59" value="0" aria-label="Replay position">
+      <button id="replay-next">Next order ⏭</button>
+      <button id="replay-verify" class="primary">Verify replay = seed</button>
+      <span id="replay-verdict" class="verdict"></span>
+    </div>
+    <div id="replay-stage"></div>
+    <div class="dev-strip card">
+      <div><b>Bot interface:</b> <code>bid(state, random) → integer bid | null</code>
+        · state = order, ceiling, own capacity (sealed: no opponent bid)</div>
+      <div><button id="export-log">⬇ Export duel log JSON</button>
+        <label class="file-label">⬆ Import log <input id="import-log" type="file" accept=".json,application/json"></label>
+        <span id="import-verdict" class="verdict"></span></div>
+    </div>
+  </section>
+
+  <!-- 3. LEADERBOARD -->
+  <section id="screen-leaderboard" class="screen">
+    <h1>Leaderboard — round-robin, every pair, both seat orders</h1>
+    <p class="sub" id="league-note"></p>
+    <div id="league-table"></div>
+    <p class="hint">League points: 3 per duel win, 1 per draw. A duel is 30 orders played twice
+      (seats swapped), so nobody keeps the Seat-1 tie-break for both legs.</p>
+  </section>
+
+  <!-- 4. VERSION COMPARISON -->
+  <section id="screen-versions" class="screen">
+    <h1>Version comparison — same opponents, same seeds, only the bot changed</h1>
+    <div class="controls card">
+      <label>Version X <select id="version-x"></select></label>
+      <label>Version Y <select id="version-y"></select></label>
+      <span class="sub">vs Sprint · Marge · Sniper — 12 identical seeds each</span>
+    </div>
+    <div id="version-result"></div>
+  </section>
+
+  <!-- 5. DEVELOPER -->
+  <section id="screen-developer" class="screen">
+    <h1>Developer page — write a bot, export &amp; import duel logs</h1>
+    <div class="dev-grid">
+      <div class="card">
+        <h2>The bot interface</h2>
+        <pre>import { defineBot } from "./bot-interface.js";
+
+export const myBot = defineBot(
+  "my-bot", "MyBot", "What it does, in one line.",
+  (state, random) =&gt; {
+    // state: { leg, seat, orderIndex, ordersLeft,
+    //   size, ceiling, costPerUnit, cost,
+    //   capacityLeft, startCapacity, scoreSoFar }
+    // Return one hidden integer bid, or null to pass.
+    // Valid only if bid &gt; cost, bid &lt;= ceiling,
+    // and capacityLeft &gt;= size. Lowest valid bid wins;
+    // equal bids go to Seat 1 (fixed priority).
+    if (state.capacityLeft &lt; state.size) return null;
+    return state.cost + 2;
+  });</pre>
+        <p>Use the seeded <code>random()</code> argument, never <code>Math.random()</code> —
+          that is what makes every duel replay bit-for-bit from its seed.
+          Add the bot to <code>BUILTIN_BOTS</code> in <code>game/src/bot-interface.js</code>
+          and it appears in the arena, leaderboard and version screens.</p>
+      </div>
+      <div class="card">
+        <h2>Duel log JSON — export / import</h2>
+        <p>Export writes the full log (<code>botarena-duel-log/v1</code>: seed, orders,
+          both legs, every bid, explanations, totals, hash). Import re-checks the
+          hash before replaying, so a tampered log is refused.</p>
+        <textarea id="log-json" rows="12" spellcheck="false"
+          placeholder="Exported duel log JSON appears here — or paste one and import it."></textarea>
+        <div class="row">
+          <button id="dev-export" class="primary">⬇ Export current duel</button>
+          <button id="dev-import">⬆ Import &amp; replay pasted log</button>
+          <span id="dev-verdict" class="verdict"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>BotArena · deterministic sealed-bid duels · no network, no accounts, no real money — just bots, bids and replays.</footer>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
