@@ -85,6 +85,9 @@ table{width:100%;border-collapse:collapse;background:var(--panel);border:1px sol
 th,td{padding:11px 14px;font-size:21px;text-align:right;border-bottom:1px solid var(--line)}
 th{color:var(--muted);font-size:15px;text-transform:uppercase;letter-spacing:1px}
 td:first-child,th:first-child{text-align:left}
+#league-table td:nth-child(2),#league-table th:nth-child(2){text-align:left}
+#screen-versions h1{font-size:29px;white-space:nowrap}
+#screen-versions th,#screen-versions td{padding:8px 14px}
 tr.first td{background:rgba(182,243,74,.12);font-weight:900}
 .rank{font-size:26px;font-weight:900;color:var(--amber)}
 .ptsbar{height:10px;background:#22303f;border-radius:5px;margin-top:5px}

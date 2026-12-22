@@ -1,6 +1,6 @@
 [
-  { "name": "1-arena.jpg", "query": "?screen=arena&seed=20261222&a=taktik&b=marge&step=16" },
-  { "name": "2-replay.jpg", "query": "?screen=replay&seed=20261222&a=taktik&b=marge&step=41" },
+  { "name": "1-arena.jpg", "query": "?screen=arena&seed=20261222&a=taktik&b=marge&step=14" },
+  { "name": "2-replay.jpg", "query": "?screen=replay&seed=20261222&a=taktik&b=marge&step=31&verify=1" },
   { "name": "3-leaderboard.jpg", "query": "?screen=leaderboard" },
   { "name": "4-versions.jpg", "query": "?screen=versions" }
 ]

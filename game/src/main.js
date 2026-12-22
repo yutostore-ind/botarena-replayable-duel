@@ -233,6 +233,7 @@ function init() {
   const screen = params.get("screen");
   if (screen) showScreen(screen);
   if (params.get("step")) { step = Math.min(59, Math.max(0, Number(params.get("step")))); renderAll(); }
+  if (params.get("verify")) $("replay-verify").click();
 }
 
 init();
